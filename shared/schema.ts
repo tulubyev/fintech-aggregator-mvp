@@ -11,6 +11,8 @@ export const users = pgTable("users", {
   firstName: varchar("first_name", { length: 100 }).notNull(),
   lastName: varchar("last_name", { length: 100 }).notNull(),
   phone: varchar("phone", { length: 20 }).notNull().unique(),
+  role: varchar("role", { length: 20 }).default("personal"), // personal, family_admin, family_member, business
+  planType: varchar("plan_type", { length: 20 }).default("free"), // free, premium, family, business
   isVerified: boolean("is_verified").default(false),
   twoFactorEnabled: boolean("two_factor_enabled").default(false),
   twoFactorSecret: varchar("two_factor_secret", { length: 32 }),
@@ -114,6 +116,28 @@ export const aiChatSessions = pgTable("ai_chat_sessions", {
   userSessionIdx: index("user_session_idx").on(table.userId),
 }));
 
+// Family Groups table
+export const familyGroups = pgTable("family_groups", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name", { length: 100 }).notNull(),
+  adminUserId: uuid("admin_user_id").references(() => users.id).notNull(),
+  inviteCode: varchar("invite_code", { length: 10 }).unique(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Family Group Members table
+export const familyGroupMembers = pgTable("family_group_members", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  groupId: uuid("group_id").references(() => familyGroups.id).notNull(),
+  userId: uuid("user_id").references(() => users.id).notNull(),
+  role: varchar("role", { length: 20 }).default("member"), // admin, member, observer
+  permissions: jsonb("permissions").default('{}'), // category access, budget limits, etc
+  joinedAt: timestamp("joined_at").defaultNow(),
+}, (table) => ({
+  groupUserIdx: index("group_user_idx").on(table.groupId, table.userId),
+}));
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   bankConnections: many(bankConnections),
@@ -122,6 +146,8 @@ export const usersRelations = relations(users, ({ many }) => ({
   savingsGoals: many(savingsGoals),
   budgets: many(budgets),
   aiChatSessions: many(aiChatSessions),
+  adminFamilyGroups: many(familyGroups),
+  familyGroupMemberships: many(familyGroupMembers),
 }));
 
 export const bankConnectionsRelations = relations(bankConnections, ({ one, many }) => ({
@@ -150,6 +176,16 @@ export const budgetsRelations = relations(budgets, ({ one }) => ({
 
 export const aiChatSessionsRelations = relations(aiChatSessions, ({ one }) => ({
   user: one(users, { fields: [aiChatSessions.userId], references: [users.id] }),
+}));
+
+export const familyGroupsRelations = relations(familyGroups, ({ one, many }) => ({
+  admin: one(users, { fields: [familyGroups.adminUserId], references: [users.id] }),
+  members: many(familyGroupMembers),
+}));
+
+export const familyGroupMembersRelations = relations(familyGroupMembers, ({ one }) => ({
+  group: one(familyGroups, { fields: [familyGroupMembers.groupId], references: [familyGroups.id] }),
+  user: one(users, { fields: [familyGroupMembers.userId], references: [users.id] }),
 }));
 
 // Insert schemas
@@ -190,6 +226,17 @@ export const insertAiChatSessionSchema = createInsertSchema(aiChatSessions).omit
   updatedAt: true,
 });
 
+export const insertFamilyGroupSchema = createInsertSchema(familyGroups).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertFamilyGroupMemberSchema = createInsertSchema(familyGroupMembers).omit({
+  id: true,
+  joinedAt: true,
+});
+
 // Types
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -205,3 +252,7 @@ export type Budget = typeof budgets.$inferSelect;
 export type InsertBudget = z.infer<typeof insertBudgetSchema>;
 export type AiChatSession = typeof aiChatSessions.$inferSelect;
 export type InsertAiChatSession = z.infer<typeof insertAiChatSessionSchema>;
+export type FamilyGroup = typeof familyGroups.$inferSelect;
+export type InsertFamilyGroup = z.infer<typeof insertFamilyGroupSchema>;
+export type FamilyGroupMember = typeof familyGroupMembers.$inferSelect;
+export type InsertFamilyGroupMember = z.infer<typeof insertFamilyGroupMemberSchema>;

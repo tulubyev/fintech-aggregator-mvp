@@ -20,13 +20,18 @@ export class AIService {
   private openai: OpenAI;
 
   constructor() {
-    const apiKey = process.env.OPENAI_API_KEY;
+    const apiKey = process.env.OPENROUTER_API_KEY;
     if (!apiKey) {
-      console.warn("⚠️  OPENAI_API_KEY не найден, используется мок AI сервиса");
+      console.warn("⚠️  OPENROUTER_API_KEY не найден, используется мок AI сервиса");
       this.openai = null as any; // Будем использовать моки
     } else {
       this.openai = new OpenAI({
+        baseURL: "https://openrouter.ai/api/v1",
         apiKey: apiKey,
+        defaultHeaders: {
+          "HTTP-Referer": "https://fintrack.replit.app", // Your site URL
+          "X-Title": "FinTrack AI Assistant", // Your app name
+        },
       });
     }
   }
@@ -98,7 +103,7 @@ export class AIService {
     } else {
       try {
         const completion = await this.openai.chat.completions.create({
-          model: "gpt-3.5-turbo",
+          model: "anthropic/claude-3.5-sonnet",
           messages: openAIMessages,
           max_tokens: 500,
           temperature: 0.7,
@@ -151,7 +156,7 @@ export class AIService {
 
     try {
       const completion = await this.openai.chat.completions.create({
-        model: "gpt-3.5-turbo",
+        model: "anthropic/claude-3.5-sonnet",
         messages: [
           {
             role: "system",
@@ -193,7 +198,7 @@ export class AIService {
       topCategories: topCategories.slice(0, 5),
       savingsGoals: savingsGoals.map(goal => ({
         name: goal.name,
-        progress: Math.round((parseFloat(goal.currentAmount) / parseFloat(goal.targetAmount)) * 100),
+        progress: Math.round((parseFloat(goal.currentAmount || '0') / parseFloat(goal.targetAmount)) * 100),
       })),
     };
   }

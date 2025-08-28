@@ -6,6 +6,8 @@ import {
   savingsGoals, 
   budgets,
   aiChatSessions,
+  familyGroups,
+  familyGroupMembers,
   type User, 
   type InsertUser,
   type BankConnection,
@@ -19,7 +21,11 @@ import {
   type Budget,
   type InsertBudget,
   type AiChatSession,
-  type InsertAiChatSession
+  type InsertAiChatSession,
+  type FamilyGroup,
+  type InsertFamilyGroup,
+  type FamilyGroupMember,
+  type InsertFamilyGroupMember
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, gte, lte, sum, sql } from "drizzle-orm";
@@ -71,6 +77,16 @@ export interface IStorage {
   getAiChatSessions(userId: string): Promise<AiChatSession[]>;
   createAiChatSession(session: InsertAiChatSession): Promise<AiChatSession>;
   updateAiChatSession(id: string, updates: Partial<AiChatSession>): Promise<AiChatSession | undefined>;
+
+  // Family Group operations
+  getFamilyGroupsByAdmin(adminUserId: string): Promise<FamilyGroup[]>;
+  createFamilyGroup(group: InsertFamilyGroup): Promise<FamilyGroup>;
+  addFamilyGroupMember(member: InsertFamilyGroupMember): Promise<FamilyGroupMember>;
+  
+  // Helper methods for testing
+  getAccountsByUser(userId: string): Promise<Account[]>;
+  getTransactionsByUser(userId: string): Promise<Transaction[]>;
+  deleteUserData(userId: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -375,6 +391,53 @@ export class DatabaseStorage implements IStorage {
       .where(eq(aiChatSessions.id, id))
       .returning();
     return aiSession || undefined;
+  }
+
+  // Family Group operations
+  async getFamilyGroupsByAdmin(adminUserId: string): Promise<FamilyGroup[]> {
+    return await db
+      .select()
+      .from(familyGroups)
+      .where(eq(familyGroups.adminUserId, adminUserId))
+      .orderBy(desc(familyGroups.createdAt));
+  }
+
+  async createFamilyGroup(group: InsertFamilyGroup): Promise<FamilyGroup> {
+    const [familyGroup] = await db
+      .insert(familyGroups)
+      .values(group)
+      .returning();
+    return familyGroup;
+  }
+
+  async addFamilyGroupMember(member: InsertFamilyGroupMember): Promise<FamilyGroupMember> {
+    const [groupMember] = await db
+      .insert(familyGroupMembers)
+      .values(member)
+      .returning();
+    return groupMember;
+  }
+
+  // Helper methods for testing
+  async getAccountsByUser(userId: string): Promise<Account[]> {
+    return this.getAccounts(userId);
+  }
+
+  async getTransactionsByUser(userId: string): Promise<Transaction[]> {
+    return this.getTransactions(userId);
+  }
+
+  async deleteUserData(userId: string): Promise<void> {
+    // Delete in correct order to respect foreign key constraints
+    await db.delete(transactions).where(eq(transactions.userId, userId));
+    await db.delete(budgets).where(eq(budgets.userId, userId));
+    await db.delete(savingsGoals).where(eq(savingsGoals.userId, userId));
+    await db.delete(aiChatSessions).where(eq(aiChatSessions.userId, userId));
+    await db.delete(accounts).where(eq(accounts.userId, userId));
+    await db.delete(bankConnections).where(eq(bankConnections.userId, userId));
+    await db.delete(familyGroupMembers).where(eq(familyGroupMembers.userId, userId));
+    await db.delete(familyGroups).where(eq(familyGroups.adminUserId, userId));
+    await db.delete(users).where(eq(users.id, userId));
   }
 }
 

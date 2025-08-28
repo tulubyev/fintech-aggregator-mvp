@@ -5,6 +5,7 @@ import { authService } from "./services/authService";
 import { twoFactorService } from "./services/twoFactorService";
 import { bankService } from "./services/bankService";
 import { aiService } from "./services/aiService";
+import { testingService } from "./services/testingService";
 import { z } from "zod";
 import rateLimit from "express-rate-limit";
 
@@ -547,6 +548,62 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: 'Ошибка получения сессий чата' });
     }
   });
+
+  // Testing routes (только в development)
+  if (process.env.NODE_ENV === 'development') {
+    app.post('/api/test/create-users', async (req, res) => {
+      try {
+        const users = await testingService.createTestUsers();
+        res.json({
+          message: `Создано ${users.length} тестовых пользователей`,
+          users: users.map(u => ({
+            role: u.role,
+            planType: u.planType,
+            phone: u.credentials.phone,
+            name: `${u.user.firstName} ${u.user.lastName}`,
+          })),
+        });
+      } catch (error) {
+        res.status(500).json({ 
+          message: error instanceof Error ? error.message : 'Ошибка создания тестовых пользователей' 
+        });
+      }
+    });
+
+    app.post('/api/test/run-suite', async (req, res) => {
+      try {
+        const results = await testingService.runFullTestSuite();
+        res.json(results);
+      } catch (error) {
+        res.status(500).json({ 
+          message: error instanceof Error ? error.message : 'Ошибка запуска тестов' 
+        });
+      }
+    });
+
+    app.post('/api/test/cleanup', async (req, res) => {
+      try {
+        await testingService.cleanupTestData();
+        res.json({ message: 'Тестовые данные очищены' });
+      } catch (error) {
+        res.status(500).json({ 
+          message: error instanceof Error ? error.message : 'Ошибка очистки тестовых данных' 
+        });
+      }
+    });
+
+    app.get('/api/test/roles/:role', async (req, res) => {
+      try {
+        const { role } = req.params;
+        const result = await testingService.runRoleTest(role);
+        res.json(result);
+      } catch (error) {
+        res.status(500).json({ 
+          message: error instanceof Error ? error.message : `Ошибка тестирования роли ${req.params.role}` 
+        });
+      }
+    });
+  }
 
   const httpServer = createServer(app);
   return httpServer;

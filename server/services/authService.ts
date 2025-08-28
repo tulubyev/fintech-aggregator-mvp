@@ -20,7 +20,40 @@ export class AuthService {
   private readonly ACCESS_TOKEN_EXPIRES = "15m";
   private readonly REFRESH_TOKEN_EXPIRES = "7d";
 
-  async register(userData: InsertUser & { password: string }): Promise<{ user: User; tokens: AuthTokens }> {
+  async register(userData: InsertUser & { password: string }): Promise<{ user: User; tokens: AuthTokens }>;
+  async register(
+    firstName: string,
+    lastName: string,
+    phone: string,
+    password: string,
+    email?: string
+  ): Promise<{ user: User; tokens: AuthTokens }>;
+  async register(
+    firstNameOrUserData: string | (InsertUser & { password: string }),
+    lastName?: string,
+    phone?: string,
+    password?: string,
+    email?: string
+  ): Promise<{ user: User; tokens: AuthTokens }> {
+    // Handle overloaded function signatures
+    let userData: InsertUser & { password: string };
+    
+    if (typeof firstNameOrUserData === 'string') {
+      // Called with individual parameters
+      userData = {
+        firstName: firstNameOrUserData,
+        lastName: lastName!,
+        phone: phone!,
+        password: password!,
+        email: email || null,
+        role: 'personal',
+        planType: 'free',
+      } as InsertUser & { password: string };
+    } else {
+      // Called with userData object
+      userData = firstNameOrUserData;
+    }
+
     // Check if user already exists by phone
     const existingUserByPhone = await storage.getUserByPhone(userData.phone);
     if (existingUserByPhone) {
@@ -40,7 +73,7 @@ export class AuthService {
     const passwordHash = await bcrypt.hash(userData.password, saltRounds);
 
     // Create user
-    const { password, ...userDataWithoutPassword } = userData;
+    const { password: _, ...userDataWithoutPassword } = userData;
     const user = await storage.createUser({
       ...userDataWithoutPassword,
       passwordHash,
@@ -112,13 +145,13 @@ export class AuthService {
   private generateTokens(user: User): AuthTokens {
     const accessPayload: TokenPayload = {
       userId: user.id,
-      email: user.email,
+      email: user.email || '', // Handle null email
       type: 'access'
     };
 
     const refreshPayload: TokenPayload = {
       userId: user.id,
-      email: user.email,
+      email: user.email || '', // Handle null email
       type: 'refresh'
     };
 

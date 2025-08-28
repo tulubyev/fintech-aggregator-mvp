@@ -7,6 +7,7 @@ import { AuthProvider } from "./hooks/useAuth";
 import Dashboard from "./pages/dashboard";
 import Login from "./pages/login";
 import Security from "./pages/security";
+import Testing from "./pages/testing";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -15,6 +16,7 @@ function Router() {
       <Route path="/" component={Dashboard} />
       <Route path="/login" component={Login} />
       <Route path="/security" component={Security} />
+      <Route path="/testing" component={Testing} />
       <Route component={NotFound} />
     </Switch>
   );

@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
+import { EsiaAuth } from "@/components/EsiaAuth";
 
 export default function Login() {
   const [, setLocation] = useLocation();
@@ -134,19 +135,22 @@ export default function Login() {
 
         <CardContent>
           <div className="space-y-4">
-            <Button 
-              onClick={handleGosuslugiAuth}
-              disabled={isLoading}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white"
-              data-testid="button-gosuslugi-auth"
-            >
-              {isLoading ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <span className="mr-2">🏛️</span>
-              )}
-              Войти через Госуслуги
-            </Button>
+            <EsiaAuth 
+              onSuccess={(user) => {
+                toast({
+                  title: "Авторизация успешна",
+                  description: `Добро пожаловать, ${user.firstName}!`,
+                });
+                setLocation("/");
+              }}
+              onError={(error) => {
+                toast({
+                  title: "Ошибка авторизации",
+                  description: error,
+                  variant: "destructive",
+                });
+              }}
+            />
 
             <div className="relative">
               <div className="absolute inset-0 flex items-center">

@@ -142,7 +142,7 @@ export class AuthService {
     }
   }
 
-  private generateTokens(user: User): AuthTokens {
+  generateTokens(user: User): AuthTokens {
     const accessPayload: TokenPayload = {
       userId: user.id,
       email: user.email || '', // Handle null email

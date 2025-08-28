@@ -87,6 +87,10 @@ export interface IStorage {
   getAccountsByUser(userId: string): Promise<Account[]>;
   getTransactionsByUser(userId: string): Promise<Transaction[]>;
   deleteUserData(userId: string): Promise<void>;
+
+  // ESIA methods
+  getUserBySnils?(snils: string): Promise<User | undefined>;
+  getUserByEsiaOid?(esiaOid: string): Promise<User | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -102,6 +106,16 @@ export class DatabaseStorage implements IStorage {
 
   async getUserByPhone(phone: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.phone, phone));
+    return user || undefined;
+  }
+
+  async getUserBySnils(snils: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.snils, snils));
+    return user || undefined;
+  }
+
+  async getUserByEsiaOid(esiaOid: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.esiaOid, esiaOid));
     return user || undefined;
   }
 

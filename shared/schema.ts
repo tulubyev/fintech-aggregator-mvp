@@ -10,10 +10,17 @@ export const users = pgTable("users", {
   passwordHash: text("password_hash").notNull(),
   firstName: varchar("first_name", { length: 100 }).notNull(),
   lastName: varchar("last_name", { length: 100 }).notNull(),
+  middleName: varchar("middle_name", { length: 100 }),
   phone: varchar("phone", { length: 20 }).notNull().unique(),
+  birthDate: timestamp("birth_date"),
+  gender: varchar("gender", { length: 1 }), // M, F
+  snils: varchar("snils", { length: 14 }).unique(),
+  inn: varchar("inn", { length: 12 }).unique(),
+  esiaOid: varchar("esia_oid", { length: 50 }).unique(),
   role: varchar("role", { length: 20 }).default("personal"), // personal, family_admin, family_member, business
   planType: varchar("plan_type", { length: 20 }).default("free"), // free, premium, family, business
   isVerified: boolean("is_verified").default(false),
+  verificationMethod: varchar("verification_method", { length: 20 }), // phone, email, esia
   twoFactorEnabled: boolean("two_factor_enabled").default(false),
   twoFactorSecret: varchar("two_factor_secret", { length: 32 }),
   twoFactorBackupCodes: text("two_factor_backup_codes").array(),

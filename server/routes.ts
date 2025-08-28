@@ -6,6 +6,7 @@ import { twoFactorService } from "./services/twoFactorService";
 import { bankService } from "./services/bankService";
 import { aiService } from "./services/aiService";
 import { testingService } from "./services/testingService";
+import { esiaService } from "./services/esiaService";
 import { z } from "zod";
 import rateLimit from "express-rate-limit";
 

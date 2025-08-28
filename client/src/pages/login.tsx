@@ -208,13 +208,16 @@ export default function Login() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="register-phone">Телефон (необязательно)</Label>
+                    <Label htmlFor="register-phone">Телефон *</Label>
                     <Input
                       id="register-phone"
                       type="tel"
                       placeholder="+7 (900) 123-45-67"
                       value={registerForm.phone}
                       onChange={(e) => setRegisterForm({ ...registerForm, phone: e.target.value })}
+                      required
+                      pattern="^\+?[1-9]\d{9,14}$"
+                      title="Введите корректный номер телефона (минимум 10 цифр)"
                       data-testid="input-register-phone"
                     />
                   </div>

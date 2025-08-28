@@ -51,7 +51,7 @@ const registerSchema = z.object({
   password: z.string().min(6, 'Пароль должен содержать минимум 6 символов'),
   firstName: z.string().min(1, 'Имя обязательно'),
   lastName: z.string().min(1, 'Фамилия обязательна'),
-  phone: z.string().optional(),
+  phone: z.string().min(10, 'Номер телефона обязателен (минимум 10 цифр)').regex(/^\+?[1-9]\d{9,14}$/, 'Неверный формат номера телефона'),
 });
 
 const loginSchema = z.object({

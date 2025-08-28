@@ -31,7 +31,7 @@ export interface IStorage {
   getUserByPhone(phone: string): Promise<User | undefined>;
   getUserByIdentifier(identifier: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
-  updateUser(id: string, updates: Partial<User>): Promise<User | undefined>;
+  updateUser(id: string, updates: Partial<Omit<User, 'id' | 'createdAt'>>): Promise<User | undefined>;
 
   // Bank connection operations
   getBankConnections(userId: string): Promise<BankConnection[]>;
@@ -106,7 +106,7 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  async updateUser(id: string, updates: Partial<User>): Promise<User | undefined> {
+  async updateUser(id: string, updates: Partial<Omit<User, 'id' | 'createdAt'>>): Promise<User | undefined> {
     const [user] = await db
       .update(users)
       .set({ ...updates, updatedAt: new Date() })
@@ -197,9 +197,11 @@ export class DatabaseStorage implements IStorage {
 
     if (fromDate && toDate) {
       query = query.where(and(
+        eq(transactions.userId, userId),
+        eq(transactions.category, category),
         gte(transactions.transactionDate, fromDate),
         lte(transactions.transactionDate, toDate)
-      )) as any;
+      ));
     }
 
     return await query.orderBy(desc(transactions.transactionDate));

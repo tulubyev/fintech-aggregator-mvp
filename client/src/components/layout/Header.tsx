@@ -95,9 +95,13 @@ export default function Header() {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem data-testid="menu-settings">
+                  <DropdownMenuItem 
+                    className="cursor-pointer"
+                    onClick={() => window.location.href = '/security'}
+                    data-testid="menu-settings"
+                  >
                     <Settings className="mr-2 h-4 w-4" />
-                    Настройки
+                    Безопасность
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={logout} data-testid="menu-logout">
                     <LogOut className="mr-2 h-4 w-4" />

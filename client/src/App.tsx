@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "./hooks/useAuth";
 import Dashboard from "./pages/dashboard";
 import Login from "./pages/login";
+import Security from "./pages/security";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -13,6 +14,7 @@ function Router() {
     <Switch>
       <Route path="/" component={Dashboard} />
       <Route path="/login" component={Login} />
+      <Route path="/security" component={Security} />
       <Route component={NotFound} />
     </Switch>
   );

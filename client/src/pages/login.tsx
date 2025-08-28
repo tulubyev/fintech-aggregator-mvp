@@ -17,7 +17,11 @@ export default function Login() {
   const [loginForm, setLoginForm] = useState({
     identifier: "",
     password: "",
+    twoFactorCode: "",
   });
+
+  const [showTwoFactor, setShowTwoFactor] = useState(false);
+  const [tempUserId, setTempUserId] = useState<string | null>(null);
   
   const [registerForm, setRegisterForm] = useState({
     email: "",
@@ -30,7 +34,38 @@ export default function Login() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await login(loginForm.identifier, loginForm.password);
+      // Попытка входа с основными данными и 2FA кодом (если есть)
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          identifier: loginForm.identifier,
+          password: loginForm.password,
+          twoFactorCode: loginForm.twoFactorCode || undefined,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (response.status === 206 && data.requiresTwoFactor) {
+        // Нужен 2FA код
+        setShowTwoFactor(true);
+        setTempUserId(data.userId);
+        toast({
+          title: "Требуется 2FA",
+          description: "Введите код из приложения аутентификатора",
+        });
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Ошибка входа');
+      }
+
+      // Успешный вход
+      localStorage.setItem('accessToken', data.accessToken);
       toast({
         title: "Успешный вход",
         description: "Добро пожаловать в FinTrack!",
@@ -39,7 +74,7 @@ export default function Login() {
     } catch (error) {
       toast({
         title: "Ошибка входа",
-        description: error instanceof Error ? error.message : "Произошла ошибка",
+        description: error instanceof Error ? error.message : "Неверные данные",
         variant: "destructive",
       });
     }
@@ -155,6 +190,25 @@ export default function Login() {
                       data-testid="input-login-password"
                     />
                   </div>
+                  
+                  {showTwoFactor && (
+                    <div className="space-y-2">
+                      <Label htmlFor="login-2fa">Код 2FA</Label>
+                      <Input
+                        id="login-2fa"
+                        type="text"
+                        placeholder="000000"
+                        maxLength={6}
+                        value={loginForm.twoFactorCode}
+                        onChange={(e) => setLoginForm({ ...loginForm, twoFactorCode: e.target.value.replace(/\D/g, '') })}
+                        className="text-center text-lg tracking-widest font-mono"
+                        data-testid="input-login-2fa"
+                      />
+                      <p className="text-sm text-muted-foreground text-center">
+                        Введите код из приложения аутентификатора
+                      </p>
+                    </div>
+                  )}
                   <Button 
                     type="submit" 
                     className="w-full"

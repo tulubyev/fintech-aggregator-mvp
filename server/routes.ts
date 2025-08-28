@@ -2,6 +2,7 @@ import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { authService } from "./services/authService";
+import { twoFactorService } from "./services/twoFactorService";
 import { bankService } from "./services/bankService";
 import { aiService } from "./services/aiService";
 import { z } from "zod";
@@ -57,6 +58,17 @@ const registerSchema = z.object({
 const loginSchema = z.object({
   identifier: z.string().min(1, 'Введите email или телефон'),
   password: z.string().min(1, 'Пароль обязателен'),
+  twoFactorCode: z.string().optional(),
+});
+
+const twoFactorVerifySchema = z.object({
+  code: z.string().min(6, 'Код должен содержать минимум 6 символов'),
+});
+
+const enableTwoFactorSchema = z.object({
+  secret: z.string().min(1, 'Секретный ключ обязателен'),
+  verificationCode: z.string().length(6, 'Код должен содержать 6 цифр'),
+  backupCodes: z.array(z.string()),
 });
 
 const savingsGoalSchema = z.object({
@@ -110,8 +122,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/auth/login', authLimiter, async (req, res) => {
     try {
-      const { identifier, password } = loginSchema.parse(req.body);
-      const result = await authService.login(identifier, password);
+      const { identifier, password, twoFactorCode } = loginSchema.parse(req.body);
+      
+      // Первый этап - проверяем логин и пароль
+      const loginResult = await authService.login(identifier, password);
+      
+      // Проверяем нужна ли 2FA
+      const requiresTwoFactor = await twoFactorService.requiresTwoFactor(loginResult.user.id);
+      
+      if (requiresTwoFactor && !twoFactorCode) {
+        // Возвращаем частичный ответ - нужен 2FA код
+        return res.status(206).json({ 
+          message: 'Требуется код двухфакторной аутентификации',
+          requiresTwoFactor: true,
+          userId: loginResult.user.id
+        });
+      }
+      
+      if (requiresTwoFactor && twoFactorCode) {
+        // Проверяем 2FA код
+        const isValidTwoFactor = await twoFactorService.verifyTwoFactor(loginResult.user.id, twoFactorCode);
+        if (!isValidTwoFactor) {
+          return res.status(400).json({ message: 'Неверный код двухфакторной аутентификации' });
+        }
+      }
+      
+      const result = loginResult;
       
       res.cookie('refreshToken', result.tokens.refreshToken, {
         httpOnly: true,
@@ -388,6 +424,85 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: error.errors[0].message });
       }
       res.status(400).json({ message: error instanceof Error ? error.message : 'Ошибка создания бюджета' });
+    }
+  });
+
+  // Two-Factor Authentication Routes
+  app.post('/api/auth/2fa/setup', authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user.id;
+      const setupData = await twoFactorService.generateTOTPSetup(userId);
+      res.json(setupData);
+    } catch (error) {
+      console.error('2FA setup error:', error);
+      res.status(500).json({ message: error instanceof Error ? error.message : 'Ошибка настройки 2FA' });
+    }
+  });
+
+  app.post('/api/auth/2fa/enable', authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { secret, verificationCode, backupCodes } = enableTwoFactorSchema.parse(req.body);
+      const userId = req.user.id;
+      
+      await twoFactorService.enableTwoFactor(userId, secret, verificationCode, backupCodes);
+      res.json({ message: 'Двухфакторная аутентификация включена' });
+    } catch (error) {
+      console.error('2FA enable error:', error);
+      res.status(400).json({ message: error instanceof Error ? error.message : 'Ошибка включения 2FA' });
+    }
+  });
+
+  app.post('/api/auth/2fa/disable', authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { code } = twoFactorVerifySchema.parse(req.body);
+      const userId = req.user.id;
+      
+      await twoFactorService.disableTwoFactor(userId, code);
+      res.json({ message: 'Двухфакторная аутентификация отключена' });
+    } catch (error) {
+      console.error('2FA disable error:', error);
+      res.status(400).json({ message: error instanceof Error ? error.message : 'Ошибка отключения 2FA' });
+    }
+  });
+
+  app.get('/api/auth/2fa/status', authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user.id;
+      const requiresTwoFactor = await twoFactorService.requiresTwoFactor(userId);
+      res.json({ enabled: requiresTwoFactor });
+    } catch (error) {
+      console.error('2FA status error:', error);
+      res.status(500).json({ message: 'Ошибка получения статуса 2FA' });
+    }
+  });
+
+  app.post('/api/auth/sms/send', authLimiter, async (req, res) => {
+    try {
+      const { phone } = z.object({ phone: z.string() }).parse(req.body);
+      const result = await twoFactorService.sendSMSCode(phone);
+      res.json(result);
+    } catch (error) {
+      console.error('SMS send error:', error);
+      res.status(400).json({ message: error instanceof Error ? error.message : 'Ошибка отправки SMS' });
+    }
+  });
+
+  app.post('/api/auth/sms/verify', authLimiter, async (req, res) => {
+    try {
+      const { phone, code } = z.object({ 
+        phone: z.string(),
+        code: z.string().length(6) 
+      }).parse(req.body);
+      
+      const isValid = await twoFactorService.verifySMSCode(phone, code);
+      if (isValid) {
+        res.json({ message: 'SMS код подтвержден' });
+      } else {
+        res.status(400).json({ message: 'Неверный или истекший SMS код' });
+      }
+    } catch (error) {
+      console.error('SMS verify error:', error);
+      res.status(400).json({ message: error instanceof Error ? error.message : 'Ошибка проверки SMS' });
     }
   });
 

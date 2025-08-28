@@ -12,6 +12,11 @@ export const users = pgTable("users", {
   lastName: varchar("last_name", { length: 100 }).notNull(),
   phone: varchar("phone", { length: 20 }).notNull().unique(),
   isVerified: boolean("is_verified").default(false),
+  twoFactorEnabled: boolean("two_factor_enabled").default(false),
+  twoFactorSecret: varchar("two_factor_secret", { length: 32 }),
+  twoFactorBackupCodes: text("two_factor_backup_codes").array(),
+  smsCodeExpiry: timestamp("sms_code_expiry"),
+  smsCode: varchar("sms_code", { length: 6 }),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 }, (table) => ({

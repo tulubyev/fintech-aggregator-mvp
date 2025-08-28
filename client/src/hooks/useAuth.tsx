@@ -6,13 +6,13 @@ interface AuthContextType {
   user: User | null;
   isLoading: boolean;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (identifier: string, password: string) => Promise<void>;
   register: (data: {
-    email: string;
+    email?: string;
     password: string;
     firstName: string;
     lastName: string;
-    phone?: string;
+    phone: string;
   }) => Promise<void>;
   logout: () => Promise<void>;
   gosuslugiAuth: (code: string) => Promise<void>;
@@ -41,10 +41,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const login = async (email: string, password: string) => {
+  const login = async (identifier: string, password: string) => {
     setIsLoading(true);
     try {
-      const response = await authAPI.login(email, password);
+      const response = await authAPI.login(identifier, password);
       localStorage.setItem("accessToken", response.accessToken);
       setUser(response.user);
     } catch (error) {
@@ -55,11 +55,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const register = async (data: {
-    email: string;
+    email?: string;
     password: string;
     firstName: string;
     lastName: string;
-    phone?: string;
+    phone: string;
   }) => {
     setIsLoading(true);
     try {

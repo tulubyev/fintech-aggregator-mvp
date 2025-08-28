@@ -15,7 +15,7 @@ export default function Login() {
   const { toast } = useToast();
   
   const [loginForm, setLoginForm] = useState({
-    email: "",
+    identifier: "",
     password: "",
   });
   
@@ -30,7 +30,7 @@ export default function Login() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await login(loginForm.email, loginForm.password);
+      await login(loginForm.identifier, loginForm.password);
       toast({
         title: "Успешный вход",
         description: "Добро пожаловать в FinTrack!",
@@ -133,15 +133,15 @@ export default function Login() {
               <TabsContent value="login">
                 <form onSubmit={handleLogin} className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="login-email">Email</Label>
+                    <Label htmlFor="login-identifier">Email или телефон</Label>
                     <Input
-                      id="login-email"
-                      type="email"
-                      placeholder="example@mail.ru"
-                      value={loginForm.email}
-                      onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })}
+                      id="login-identifier"
+                      type="text"
+                      placeholder="example@mail.ru или +7 900 123-45-67"
+                      value={loginForm.identifier}
+                      onChange={(e) => setLoginForm({ ...loginForm, identifier: e.target.value })}
                       required
-                      data-testid="input-login-email"
+                      data-testid="input-login-identifier"
                     />
                   </div>
                   <div className="space-y-2">
@@ -196,14 +196,13 @@ export default function Login() {
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="register-email">Email</Label>
+                    <Label htmlFor="register-email">Email (необязательно)</Label>
                     <Input
                       id="register-email"
                       type="email"
                       placeholder="example@mail.ru"
                       value={registerForm.email}
                       onChange={(e) => setRegisterForm({ ...registerForm, email: e.target.value })}
-                      required
                       data-testid="input-register-email"
                     />
                   </div>

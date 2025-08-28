@@ -21,10 +21,18 @@ export class AuthService {
   private readonly REFRESH_TOKEN_EXPIRES = "7d";
 
   async register(userData: InsertUser & { password: string }): Promise<{ user: User; tokens: AuthTokens }> {
-    // Check if user already exists
-    const existingUser = await storage.getUserByEmail(userData.email);
-    if (existingUser) {
-      throw new Error("Пользователь с таким email уже существует");
+    // Check if user already exists by phone
+    const existingUserByPhone = await storage.getUserByPhone(userData.phone);
+    if (existingUserByPhone) {
+      throw new Error("Пользователь с таким номером телефона уже существует");
+    }
+
+    // Check if user already exists by email (if provided)
+    if (userData.email) {
+      const existingUserByEmail = await storage.getUserByEmail(userData.email);
+      if (existingUserByEmail) {
+        throw new Error("Пользователь с таким email уже существует");
+      }
     }
 
     // Hash password
@@ -44,17 +52,17 @@ export class AuthService {
     return { user, tokens };
   }
 
-  async login(email: string, password: string): Promise<{ user: User; tokens: AuthTokens }> {
-    // Find user
-    const user = await storage.getUserByEmail(email);
+  async login(identifier: string, password: string): Promise<{ user: User; tokens: AuthTokens }> {
+    // Find user by email or phone
+    const user = await storage.getUserByIdentifier(identifier);
     if (!user) {
-      throw new Error("Неверный email или пароль");
+      throw new Error("Неверные данные для входа");
     }
 
     // Verify password
     const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
     if (!isPasswordValid) {
-      throw new Error("Неверный email или пароль");
+      throw new Error("Неверные данные для входа");
     }
 
     // Generate tokens

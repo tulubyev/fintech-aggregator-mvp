@@ -15,18 +15,18 @@ import type {
 // Auth API
 export const authAPI = {
   register: async (data: {
-    email: string;
+    email?: string;
     password: string;
     firstName: string;
     lastName: string;
-    phone?: string;
+    phone: string;
   }): Promise<{ user: User; accessToken: string }> => {
     const res = await apiRequest("POST", "/api/auth/register", data);
     return await res.json();
   },
 
-  login: async (email: string, password: string): Promise<{ user: User; accessToken: string }> => {
-    const res = await apiRequest("POST", "/api/auth/login", { email, password });
+  login: async (identifier: string, password: string): Promise<{ user: User; accessToken: string }> => {
+    const res = await apiRequest("POST", "/api/auth/login", { identifier, password });
     return await res.json();
   },
 

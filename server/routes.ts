@@ -47,7 +47,7 @@ const authenticateToken = async (req: AuthenticatedRequest, res: Response, next:
 
 // Validation schemas
 const registerSchema = z.object({
-  email: z.string().email('Неверный формат email'),
+  email: z.string().email('Неверный формат email').optional().or(z.literal('')),
   password: z.string().min(6, 'Пароль должен содержать минимум 6 символов'),
   firstName: z.string().min(1, 'Имя обязательно'),
   lastName: z.string().min(1, 'Фамилия обязательна'),
@@ -55,7 +55,7 @@ const registerSchema = z.object({
 });
 
 const loginSchema = z.object({
-  email: z.string().email('Неверный формат email'),
+  identifier: z.string().min(1, 'Введите email или телефон'),
   password: z.string().min(1, 'Пароль обязателен'),
 });
 
@@ -110,8 +110,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/auth/login', authLimiter, async (req, res) => {
     try {
-      const { email, password } = loginSchema.parse(req.body);
-      const result = await authService.login(email, password);
+      const { identifier, password } = loginSchema.parse(req.body);
+      const result = await authService.login(identifier, password);
       
       res.cookie('refreshToken', result.tokens.refreshToken, {
         httpOnly: true,

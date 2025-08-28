@@ -9,7 +9,8 @@ import {
   Bot,
   Settings,
   Building2,
-  PieChart
+  PieChart,
+  TestTube
 } from "lucide-react";
 
 const navigationItems = [
@@ -66,6 +67,15 @@ const utilityItems = [
   },
 ];
 
+const developmentItems = [
+  {
+    name: "Тестирование",
+    href: "/testing",
+    icon: TestTube,
+    emoji: "🧪"
+  },
+];
+
 export default function Sidebar() {
   const [location] = useLocation();
 
@@ -115,6 +125,32 @@ export default function Sidebar() {
             </Link>
           );
         })}
+
+        {/* Development Navigation - Only in development */}
+        {import.meta.env.DEV && (
+          <>
+            <hr className="border-border my-4" />
+            {developmentItems.map((item) => {
+              const isActive = location === item.href;
+              return (
+                <Link
+                  key={item.name}
+                  href={item.href}
+                  className={cn(
+                    "flex items-center space-x-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
+                    isActive
+                      ? "bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-300"
+                      : "text-orange-600 hover:text-orange-700 hover:bg-orange-50 dark:text-orange-400 dark:hover:text-orange-300 dark:hover:bg-orange-900"
+                  )}
+                  data-testid={`dev-nav-${item.name.toLowerCase().replace(/\s+/g, '-')}`}
+                >
+                  <span className="text-lg">{item.emoji}</span>
+                  <span>{item.name}</span>
+                </Link>
+              );
+            })}
+          </>
+        )}
       </nav>
     </aside>
   );

@@ -81,6 +81,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/auth/register', authLimiter, async (req, res) => {
     try {
       const validatedData = registerSchema.parse(req.body);
+      console.log('Validated registration data:', validatedData);
       const result = await authService.register(validatedData);
       
       res.cookie('refreshToken', result.tokens.refreshToken, {

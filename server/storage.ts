@@ -183,7 +183,7 @@ export class DatabaseStorage implements IStorage {
       query = query.where(and(
         gte(transactions.transactionDate, fromDate),
         lte(transactions.transactionDate, toDate)
-      ));
+      )) as any;
     }
 
     return await query.orderBy(desc(transactions.transactionDate));
@@ -264,7 +264,7 @@ export class DatabaseStorage implements IStorage {
     const startDate = new Date(year, month - 1, 1);
     const endDate = new Date(year, month, 0, 23, 59, 59);
 
-    return await db
+    const results = await db
       .select({
         category: transactions.category,
         total: sum(transactions.amount).as('total')
@@ -278,6 +278,11 @@ export class DatabaseStorage implements IStorage {
       ))
       .groupBy(transactions.category)
       .orderBy(desc(sql`total`));
+
+    return results.map(r => ({
+      category: r.category || 'Без категории',
+      total: r.total || '0'
+    }));
   }
 
   async getTotalBalance(userId: string): Promise<string> {
